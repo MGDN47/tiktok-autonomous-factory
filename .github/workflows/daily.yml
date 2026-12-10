@@ -45,7 +45,10 @@ jobs:
 
       - name: Download French voice
         run: python -m piper.download_voices fr_FR-siwis-medium
+        
       - name: Generate videos
+        env:
+          VIDEO_COUNT: "1"
         run: python generate.py
 
       - name: Upload generated videos
