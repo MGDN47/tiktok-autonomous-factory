@@ -40,7 +40,11 @@ try {
     await window.startRecording(42);
   });
   const output = process.env.OUTPUT_WEBM || path.join(root, "output", "preview.webm");
-  await page.waitForFunction(() => window.recordingDone === true, { timeout: 180000 });
+  await page.waitForFunction(
+  () => window.recordingDone === true,
+  null,
+  { timeout: 180000 }
+  );
   const data = await page.evaluate(() => window.recordingData);
   const fs = await import("node:fs/promises");
   await fs.writeFile(output, Buffer.from(data, "base64"));
