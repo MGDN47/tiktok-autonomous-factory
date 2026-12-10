@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Dans cette ville, personne ne peut mentir",
+    "hook": "Dans cette ville, personne ne peut mentir. Mais il y a une règle encore pire.",
+    "body": "Chaque matin, les habitants doivent répondre honnêtement à la première question qu'on leur pose. Un simple bonjour peut révéler tous leurs secrets. Alors les habitants ont appris à ne plus parler. Jusqu'au jour où un enfant pose une question à toute la ville.",
+    "ending": "Et toi, tu survivrais une journée dans cette ville ?",
+    "scene": "truth"
+  },
+  {
+    "title": "Dans cette ville, le temps s'arrête à minuit",
+    "hook": "Dans cette ville, chaque nuit à minuit, le temps s'arrête pour tout le monde.",
+    "body": "Les voitures restent figées, les lumières ne clignotent plus et personne ne peut bouger. Personne, sauf une fille qui vient de découvrir qu'elle peut encore marcher. Au début, elle pense être seule. Puis elle voit une silhouette qui l'attend au bout de la rue.",
+    "ending": "Tu ferais quoi si tu étais à sa place ?",
+    "scene": "midnight"
+  },
+  {
+    "title": "Dans cette ville, les ombres vivent seules",
+    "hook": "Dans cette ville, ton ombre peut décider de ne plus t'obéir.",
+    "body": "Au début, les habitants trouvent ça drôle. Les ombres dansent, courent et font des grimaces. Mais un matin, un garçon se réveille et découvre que son ombre a disparu. Dans la rue, toutes les ombres regardent désormais dans la même direction.",
+    "ending": "Tu regarderais derrière toi ?",
+    "scene": "shadow"
+  },
+  {
+    "title": "Dans cette ville, chaque porte mène au même endroit",
+    "hook": "Dans cette ville, toutes les portes ouvrent sur la même pièce.",
+    "body": "Les habitants ont essayé les portes des maisons, des magasins et même celles des voitures. Toujours la même pièce vide, avec une horloge arrêtée. Un jour, une porte apparaît au milieu de la place. Cette fois, quelqu'un frappe de l'autre côté.",
+    "ending": "Tu ouvrirais la porte ?",
+    "scene": "doors"
+  },
+  {
+    "title": "Dans cette ville, personne ne peut dormir deux fois",
+    "hook": "Dans cette ville, si tu t'endors une deuxième fois, tu ne te réveilles jamais au même endroit.",
+    "body": "Les habitants ont commencé à dormir chacun leur tour. Mais un soir, toute la ville s'endort en même temps. Au réveil, les rues sont désertes et les maisons ont toutes changé de place. Une seule fenêtre est encore éclairée.",
+    "ending": "Tu entrerais dans cette maison ?",
+    "scene": "sleep"
+  }
+]
