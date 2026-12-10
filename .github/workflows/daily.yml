@@ -1,0 +1,49 @@
+
+name: Daily TikTok Factory
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          npm install
+          npx playwright install chromium --with-deps
+
+      - name: Generate videos
+        run: python generate.py
+
+      - name: Upload generated videos
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-videos
+          path: output/
+          if-no-files-found: error
