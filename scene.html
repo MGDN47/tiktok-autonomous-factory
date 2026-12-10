@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TikTok Cinematic Engine</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827}
+#stage{width:720px;height:1280px;position:relative;overflow:hidden}
+canvas{display:block}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+import * as THREE from "three";
+
+const W=720,H=1280,FPS=30;
+const title=window.SCENE_TITLE||"DANS CETTE VILLE";
+const hook=window.SCENE_HOOK||"Dans cette ville, une règle étrange existe.";
+const body=window.SCENE_BODY||"Personne ne sait pourquoi. Mais tout le monde doit respecter cette règle.";
+const ending=window.SCENE_ENDING||"Et toi, que ferais-tu ?";
+const stage=document.querySelector("#stage");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bbbd0);
+scene.fog=new THREE.Fog(0x9bbbd0,28,95);
+const camera=new THREE.PerspectiveCamera(39,W/H,.1,180);
+camera.position.set(12,10,22);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
+renderer.setSize(W,H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+stage.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xddeeff,0x394355,1.65));
+const sun=new THREE.DirectionalLight(0xffe2bd,3.1);
+sun.position.set(-14,22,12); sun.castShadow=true;
+sun.shadow.mapSize.set(1536,1536); sun.shadow.camera.left=-35; sun.shadow.camera.right=35;
+sun.shadow.camera.top=35; sun.shadow.camera.bottom=-35; scene.add(sun);
+const fill=new THREE.DirectionalLight(0x8bbcff,.65); fill.position.set(12,8,-16); scene.add(fill);
+
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const mats={
+ grass:mat(0x597d58), asphalt:mat(0x303944), sidewalk:mat(0xb7b4a9),
+ window:mat(0x7bb4c9,.28,.2), roof:mat(0x3c3438), wood:mat(0x634637),
+ leaf:mat(0x315e46), skin:mat(0xd9a77e), dark:mat(0x20252d)
+};
+function addBox(parent,x,y,z,sx,sy,sz,material,shadow=true){
+ const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);
+ o.position.set(x,y,z); o.castShadow=shadow; o.receiveShadow=true; parent.add(o); return o;
+}
+const ground=addBox(scene,0,-.45,0,90,.7,90,mats.grass);
+addBox(scene,0,-.05,0,13,.18,90,mats.asphalt);
+for(let z=-42;z<45;z+=8)addBox(scene,0,.055,z,.18,.035,3.5,mat(0xe9dba8),false);
+for(const x of [-7.4,7.4]) addBox(scene,x,-.01,0,1.7,.25,90,mats.sidewalk);
+
+const buildingMats=[0x9c8271,0x667f91,0xb49a78,0x777b86,0x9c7771].map(c=>mat(c));
+for(const side of [-1,1]){
+ for(let i=0;i<8;i++){
+  const z=-34+i*10, x=side*(12+(i%2)*2), h=7+(i%3)*2.2, w=6.5;
+  const b=new THREE.Group(); b.position.set(x,0,z); scene.add(b);
+  addBox(b,0,h/2,0,w,h,7,buildingMats[(i+(side>0?2:0))%buildingMats.length]);
+  addBox(b,0,h+.45,0,w+.45,.9,7.45,mats.roof);
+  for(let y=2;y<h-1;y+=2.4) for(const wx of [-2,0,2]){
+   addBox(b,wx,y,3.56,1.05,1.25,.08,mats.window,false);
+   addBox(b,wx,y,3.62,.08,1.3,.06,mats.dark,false);
+  }
+  addBox(b,0,1.2,3.62,1.25,2.4,.12,mats.wood);
+  // shop awning
+  if(i%3===0)addBox(b,0,3.5,4.1,4.8,.25,1.1,mat(0x9b4e43));
+ }
+}
+for(let z=-34;z<40;z+=9)for(const x of [-8.7,8.7]){
+ const tree=new THREE.Group();tree.position.set(x,0,z);scene.add(tree);
+ addBox(tree,0,1.2,0,.55,2.4,.55,mats.wood);
+ addBox(tree,0,3.1,0,2.8,2.8,2.8,mats.leaf);
+ addBox(tree,0,4.4,0,1.9,1.9,1.9,mat(0x416f4e));
+}
+function character(x,z,shirt,skin=0xd9a77e){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const torso=addBox(g,0,1.65,0,1.08,1.35,.62,mat(shirt));
+ const head=addBox(g,0,2.82,0,.9,.9,.82,mat(skin));
+ addBox(g,0,3.32,-.02,.96,.24,.88,mat(0x302722));
+ for(const ex of [-.22,.22]){
+  addBox(g,ex,2.9,.425,.1,.12,.05,mat(0x171717),false);
+ }
+ const arms=[];
+ for(const ax of [-.7,.7]){const a=addBox(g,ax,1.68,0,.32,1.08,.4,mat(shirt));arms.push(a);}
+ const legs=[];
+ for(const lx of [-.29,.29]){const l=addBox(g,lx,.48,0,.36,.96,.4,mat(0x34445f));legs.push(l);}
+ return {group:g,torso,head,arms,legs};
+}
+const hero=character(-2.1,5,0x315f9b);
+const citizen=character(2.2,-2,0x9b4944,0xc98e6a);
+const extra=character(-5,-9,0x9c8751,0xe0b68f);
+const prop=new THREE.Group();prop.position.set(3,0,4);scene.add(prop);
+addBox(prop,0,2.1,0,1.8,4.2,.28,mat(0x503a2e));
+addBox(prop,0,2.1,.18,1.35,3.7,.12,mat(0x9a7652));
+addBox(prop,0,4.3,.1,2.2,.3,.5,mat(0xd7b77e));
+
+const overlay=document.createElement("canvas");overlay.width=W;overlay.height=H;
+const ctx=overlay.getContext("2d");
+const output=document.createElement("canvas");output.width=W;output.height=H;
+const outctx=output.getContext("2d");
+let recorder,chunks=[];
+const scenes=[
+ {a:0,b:.22,cam:[13,10,23],look:[0,2,0],move:"establish"},
+ {a:.22,b:.48,cam:[7,6,14],look:[0,2,1],move:"hero"},
+ {a:.48,b:.72,cam:[-8,5,12],look:[0,2,0],move:"reaction"},
+ {a:.72,b:1,cam:[4,7,10],look:[1,2,1],move:"ending"}
+];
+function wrapText(text,maxWidth){
+ const words=text.split(/\s+/);let lines=[],line="";
+ for(const word of words){const test=line?line+" "+word:word;
+  if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+ if(line)lines.push(line);return lines;
+}
+function drawOverlay(t,duration){
+ const p=t/duration;
+ let subtitle;
+ if(p<.18)subtitle=hook;
+ else if(p<.72)subtitle=body;
+ else subtitle=ending;
+ ctx.clearRect(0,0,W,H);
+ const shade=ctx.createLinearGradient(0,0,0,H);
+ shade.addColorStop(0,"rgba(0,0,0,.48)");shade.addColorStop(.24,"rgba(0,0,0,0)");
+ shade.addColorStop(.68,"rgba(0,0,0,0)");shade.addColorStop(1,"rgba(0,0,0,.62)");
+ ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+ ctx.textAlign="center";ctx.textBaseline="top";
+ ctx.font="900 38px Arial";ctx.lineWidth=5;ctx.strokeStyle="rgba(0,0,0,.8)";
+ ctx.fillStyle="#fff";ctx.strokeText(title.toUpperCase(),W/2,64);ctx.fillText(title.toUpperCase(),W/2,64);
+ ctx.font="800 32px Arial";
+ const lines=wrapText(subtitle,590).slice(0,4);
+ const boxH=lines.length*42+42, y=H-235-boxH/2;
+ ctx.fillStyle="rgba(8,13,22,.82)";ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=3;
+ ctx.beginPath();ctx.roundRect(42,y,W-84,boxH,20);ctx.fill();ctx.stroke();
+ ctx.fillStyle="#fff";ctx.textBaseline="middle";
+ lines.forEach((line,i)=>{ctx.strokeText(line,W/2,y+21+i*42+19);ctx.fillText(line,W/2,y+21+i*42+19);});
+ ctx.font="700 18px Arial";ctx.fillStyle="rgba(255,255,255,.92)";
+ ctx.fillText("UNE HISTOIRE  •  UNE VILLE  •  UNE RÈGLE",W/2,H-78);
+}
+function renderFrame(t,duration){
+ const p=t/duration, shot=scenes.find(s=>p>=s.a&&p<s.b)||scenes[3];
+ const local=(p-shot.a)/(shot.b-shot.a);
+ const target=new THREE.Vector3(...shot.cam);
+ camera.position.lerpVectors(new THREE.Vector3(...shot.cam),new THREE.Vector3(shot.cam[0]*.78+1,shot.cam[1]+.4,shot.cam[2]*.72),local);
+ camera.lookAt(...shot.look);
+ const s=Math.sin(t*2.4);
+ hero.group.position.z=5-Math.min(t,25)*.22;
+ hero.group.position.x=-2.1+Math.sin(t*.8)*.45;
+ hero.group.rotation.y=Math.sin(t*.6)*.22;
+ hero.legs[0].rotation.x=Math.sin(t*5)*.25;hero.legs[1].rotation.x=-Math.sin(t*5)*.25;
+ hero.arms[0].rotation.z=Math.sin(t*5)*.12;hero.arms[1].rotation.z=-Math.sin(t*5)*.12;
+ citizen.group.rotation.y=Math.PI+Math.sin(t*.7)*.2;
+ citizen.arms[0].rotation.z=t>duration*.65?-.8:0;
+ extra.group.position.x=-5+Math.sin(t*.45)*.35;
+ sun.position.x=-14+Math.sin(t*.12)*4;
+ renderer.render(scene,camera);
+ drawOverlay(t,duration);
+ outctx.drawImage(renderer.domElement,0,0,W,H);
+ outctx.drawImage(overlay,0,0,W,H);
+}
+window.startRecording=async(seconds)=>{
+ const duration=Number(seconds)||40;
+ chunks=[];window.recordingDone=false;window.recordingData=null;
+ const stream=output.captureStream(FPS);
+ const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";
+ recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+ recorder.onerror=e=>{window.recordingError=String(e.error||e);};
+ recorder.onstop=async()=>{
+  const blob=new Blob(chunks,{type:"video/webm"});const buf=await blob.arrayBuffer();
+  const bytes=new Uint8Array(buf);let binary="";
+  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  window.recordingData=btoa(binary);window.recordingDone=true;
+ };
+ renderFrame(0,duration);
+ recorder.start(1000);
+ const start=performance.now();
+ const tick=now=>{
+  const elapsed=Math.min((now-start)/1000,duration);
+  renderFrame(elapsed,duration);
+  if(elapsed<duration)requestAnimationFrame(tick);else recorder.stop();
+ };
+ requestAnimationFrame(tick);
+};
+</script>
+</body>
+</html>
